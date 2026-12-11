@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, relative, sep } from 'node:path'
 import { verifyLead, parseCookies, returnSetCookies, LEAD_COOKIE, SEEN_COOKIE } from './api/_lib/leadCookie.js'
 import { recordVisit } from './api/_lib/visitTrail.js'
+import { sendPage } from './api/_lib/markdown.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const app = express()
@@ -185,14 +186,14 @@ const knownRoutes = new Set(JSON.parse(readFileSync(join(distDir, 'routes.json')
 const TRADES_PAGES = RAW_TRADES
 app.get(Object.keys(TRADES_PAGES), (req, res) => {
   res.setHeader('Cache-Control', 'no-cache')   // HTML: always revalidate
-  res.sendFile(join(distDir, 'site', TRADES_PAGES[req.path]))
+  sendPage(req, res, join(distDir, 'site', TRADES_PAGES[req.path]))
 })
 app.use((req, res) => {
   if (req.path.startsWith('/api/')) return res.status(404).json({ ok: false, error: 'Not found' })
   const route = req.path.replace(/\/$/, '') || '/'
   res.setHeader('Cache-Control', 'no-cache')   // HTML: always revalidate
   if (knownRoutes.has(route)) {
-    return res.sendFile(route === '/' ? join(distDir, 'index.html') : join(distDir, route.slice(1), 'index.html'))
+    return sendPage(req, res, route === '/' ? join(distDir, 'index.html') : join(distDir, route.slice(1), 'index.html'))
   }
   res.status(404).sendFile(join(distDir, '404.html'))
 })
