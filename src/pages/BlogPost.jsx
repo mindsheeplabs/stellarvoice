@@ -111,9 +111,10 @@ function Section({ section }) {
         case 'ctaInline':
             return (
                 <div className="bp-cta-inline">
-                    <Link to="/#quiz" className="bp-cta-inline-link">
+                    {/* A plain link, not <Link>: the current home page is served by server.js, outside React. */}
+                    <a href={section.href} className="bp-cta-inline-link">
                         {section.text} &rarr;
-                    </Link>
+                    </a>
                 </div>
             );
         default:
