@@ -7,7 +7,7 @@
 //
 // NOTE: relative imports MUST carry the .js extension — Vercel runs this as
 // native Node ESM (Vite-style extensionless imports throw ERR_MODULE_NOT_FOUND).
-import { sendMail } from '../_lib/mail.js';
+import { sendMail, teamFor } from '../_lib/mail.js';
 import { GUIDES } from '../../src/data/guides.js';
 import { leadSetCookies } from '../_lib/leadCookie.js';
 
@@ -165,7 +165,7 @@ export default async function handler(req, res) {
         html: guideEmailHtml(guide, name)
     });
     const internalSend = sendMail({
-        to: internalEmails,
+        to: teamFor(email, internalEmails),
         replyTo: email,
         subject: `[SVA] Guide download — ${guide.industry} · ${name || email}`,
         html: internalHtml(guide, name, email, phone)

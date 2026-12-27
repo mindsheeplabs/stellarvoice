@@ -7,7 +7,7 @@
 //   REPLY_TO_EMAIL        — optional, where client replies should land (default = first internal email)
 //   ALLOWED_ORIGINS       — optional, comma-separated. Defaults to the production domain.
 
-import { sendMail } from '../_lib/mail.js';
+import { sendMail, teamFor } from '../_lib/mail.js';
 import { QUESTIONS } from '../../src/calculator/questions.js';
 import { calculate } from '../../src/calculator/calc.js';
 import { leadSetCookies } from '../_lib/leadCookie.js';
@@ -235,7 +235,7 @@ export default async function handler(req, res) {
     const subject = `[SVA] New lead — ${fmt(result.monthlyRevenue)}/mo · ${answers.businessName}`;
 
     const internalSend = sendMail({
-        to: internalEmails,
+        to: teamFor(answers.contact, internalEmails),
         replyTo: contactKind === 'email' ? answers.contact : replyTo,
         subject,
         html: buildInternalHtml(answers, result, contactKind)

@@ -2,7 +2,7 @@
 // Sends an internal alert to INTERNAL_EMAILS so we know a subscriber landed.
 // No CRM yet — when one's wired, swap the body of this function.
 
-import { sendMail } from '../_lib/mail.js';
+import { sendMail, teamFor } from '../_lib/mail.js';
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') {
@@ -34,7 +34,7 @@ export default async function handler(req, res) {
 
     try {
         const { error } = await sendMail({
-            to: internalEmails,
+            to: teamFor(email, internalEmails),
             replyTo: email,
             subject: `[SVA] Newsletter signup — ${email}`,
             html: `<!DOCTYPE html>

@@ -1,7 +1,7 @@
 // Lead capture for the trades pages: "Get your own receptionist to try" and
 // "Tell us what you want automated". Emails the team; reply goes to the lead.
 
-import { sendMail } from '../_lib/mail.js';
+import { sendMail, teamFor } from '../_lib/mail.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clean = (v, max) => String(v ?? '').trim().slice(0, max);
@@ -56,7 +56,7 @@ export default async function handler(req, res) {
 
     try {
         const { error } = await sendMail({
-            to: internalEmails,
+            to: teamFor(email, internalEmails),
             replyTo: email,
             subject: `[SVA] ${LABELS[source]}: ${name}${company ? ` (${company})` : ''}`,
             html: `<!DOCTYPE html>

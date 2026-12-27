@@ -32,6 +32,15 @@ function getTransport(from) {
 }
 
 /**
+ * Who gets the alert for a form. When the person filling it in is on the team themselves it is
+ * one of our own tests, so only they are told.
+ */
+export function teamFor(visitor, team) {
+    const own = team.filter((a) => a.toLowerCase() === String(visitor ?? '').trim().toLowerCase());
+    return own.length ? own : team;
+}
+
+/**
  * Sends one email. Never throws: resolves with { data: { id } } or { error: { code, message } }.
  * From is always FROM_EMAIL; an address typed into a form can only be a recipient or Reply-To.
  */
