@@ -3,7 +3,6 @@
 //
 // Required env vars (set in Vercel dashboard → Project → Settings → Env Vars):
 //   FROM_EMAIL            — sender on our own domain, e.g. "Stellar Voice Agents <hello@stellarvoiceagents.com>"
-//   REPLY_TO_EMAIL        — optional, where client replies should land (default = first internal email)
 //   ALLOWED_ORIGINS       — optional, comma-separated. Defaults to the production domain.
 
 import { sendMail, LEAD_ALERTS_TO } from '../_lib/mail.js';

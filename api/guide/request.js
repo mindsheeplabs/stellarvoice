@@ -3,7 +3,7 @@
 // internal lead alert. Sent through Google's relay (api/_lib/mail.js).
 //
 // Required env: FROM_EMAIL
-// Optional env: REPLY_TO_EMAIL, ALLOWED_ORIGINS, SITE_URL
+// Optional env: ALLOWED_ORIGINS, SITE_URL
 //
 // NOTE: relative imports MUST carry the .js extension — Vercel runs this as
 // native Node ESM (Vite-style extensionless imports throw ERR_MODULE_NOT_FOUND).
