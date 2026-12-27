@@ -7,7 +7,7 @@ import { readdirSync, statSync, existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, relative, sep } from 'node:path'
 import { verifyLead, parseCookies, returnSetCookies, LEAD_COOKIE, SEEN_COOKIE } from './api/_lib/leadCookie.js'
-import { sendMail } from './api/_lib/mail.js'
+import { sendMail, LEAD_ALERTS_TO } from './api/_lib/mail.js'
 import { recordVisit } from './api/_lib/visitTrail.js'
 import { sendPage } from './api/_lib/markdown.js'
 
@@ -52,12 +52,10 @@ for (const { route, file } of findHandlers(join(__dirname, 'api'))) {
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 
 async function sendReturnAlert(lead, req) {
-  const to = (process.env.INTERNAL_EMAILS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
-  if (to.length === 0) return
   const who = lead.n ? `${lead.n}` : lead.e
   const source = lead.s === 'quiz' ? 'Revenue quiz' : String(lead.s ?? '').replace(/^guide:/, 'Guide: ')
   const { error } = await sendMail({
-    to,
+    to: LEAD_ALERTS_TO,
     subject: `[SVA] Returning lead — ${who} is back on the site`,
     html: `
 <!DOCTYPE html>

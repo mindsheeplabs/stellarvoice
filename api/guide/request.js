@@ -2,12 +2,12 @@
 // Sends the requester a link to the guide PDF plus a Calendly CTA, and drops an
 // internal lead alert. Sent through Google's relay (api/_lib/mail.js).
 //
-// Required env: INTERNAL_EMAILS, FROM_EMAIL
+// Required env: FROM_EMAIL
 // Optional env: REPLY_TO_EMAIL, ALLOWED_ORIGINS, SITE_URL
 //
 // NOTE: relative imports MUST carry the .js extension — Vercel runs this as
 // native Node ESM (Vite-style extensionless imports throw ERR_MODULE_NOT_FOUND).
-import { sendMail, teamFor } from '../_lib/mail.js';
+import { sendMail, LEAD_ALERTS_TO } from '../_lib/mail.js';
 import { GUIDES } from '../../src/data/guides.js';
 import { leadSetCookies } from '../_lib/leadCookie.js';
 
@@ -150,11 +150,10 @@ export default async function handler(req, res) {
     const guide = GUIDES[guideSlug];
     if (!guide) return res.status(400).json({ ok: false, error: 'Unknown guide' });
 
-    const internalEmails = (process.env.INTERNAL_EMAILS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
     const fromEmail = process.env.FROM_EMAIL;
-    const replyTo = process.env.REPLY_TO_EMAIL || internalEmails[0];
-    if (!fromEmail || internalEmails.length === 0) {
-        console.error('[guide/request] missing env vars', { hasFromEmail: !!fromEmail, internalCount: internalEmails.length });
+    const replyTo = process.env.REPLY_TO_EMAIL || LEAD_ALERTS_TO[0];
+    if (!fromEmail) {
+        console.error('[guide/request] missing env vars');
         return res.status(500).json({ ok: false, error: 'Server email not configured' });
     }
 
@@ -165,7 +164,7 @@ export default async function handler(req, res) {
         html: guideEmailHtml(guide, name)
     });
     const internalSend = sendMail({
-        to: teamFor(email, internalEmails),
+        to: LEAD_ALERTS_TO,
         replyTo: email,
         subject: `[SVA] Guide download — ${guide.industry} · ${name || email}`,
         html: internalHtml(guide, name, email, phone)

@@ -1,18 +1,17 @@
 // Lightweight newsletter capture for the case study "Notify me" form.
-// Sends an internal alert to INTERNAL_EMAILS so we know a subscriber landed.
+// Sends an internal alert to the team so we know a subscriber landed.
 // No CRM yet — when one's wired, swap the body of this function.
 
-import { sendMail, teamFor } from '../_lib/mail.js';
+import { sendMail, LEAD_ALERTS_TO } from '../_lib/mail.js';
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') {
         return res.status(405).json({ ok: false, error: 'Method not allowed' });
     }
 
-    const internalEmails = (process.env.INTERNAL_EMAILS ?? '').split(',').map(s => s.trim()).filter(Boolean);
     const fromEmail = process.env.FROM_EMAIL;
 
-    if (!fromEmail || internalEmails.length === 0) {
+    if (!fromEmail) {
         console.error('[newsletter/subscribe] missing env vars');
         return res.status(500).json({ ok: false, error: 'Server email not configured' });
     }
@@ -34,7 +33,7 @@ export default async function handler(req, res) {
 
     try {
         const { error } = await sendMail({
-            to: teamFor(email, internalEmails),
+            to: LEAD_ALERTS_TO,
             replyTo: email,
             subject: `[SVA] Newsletter signup — ${email}`,
             html: `<!DOCTYPE html>

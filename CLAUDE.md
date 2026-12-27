@@ -43,7 +43,7 @@ Founders: **Gary Sarco** (CEO — `gary@stellarvoiceagents.com`) + **David Taylo
 - Verb-first CTAs: "Book a Demo", "Take the Test" (never "Learn More" / "Get Started")
 
 ## Env vars (Vercel Production + Preview)
-- `INTERNAL_EMAILS` — `david@mindsheep.com.au,gary@stellarvoiceagents.com`
+- Lead alerts: `LEAD_ALERTS_TO` in `api/_lib/mail.js` (code, not a setting; David only since 27 Dec 2026)
 - `FROM_EMAIL` — `Stellar Voice Agents <hello@stellarvoiceagents.com>`
 - `REPLY_TO_EMAIL` — `gary@stellarvoiceagents.com`
 

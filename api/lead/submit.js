@@ -1,7 +1,7 @@
 // Lead capture for the trades pages: "Get your own receptionist to try" and
 // "Tell us what you want automated". Emails the team; reply goes to the lead.
 
-import { sendMail, teamFor } from '../_lib/mail.js';
+import { sendMail, LEAD_ALERTS_TO } from '../_lib/mail.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clean = (v, max) => String(v ?? '').trim().slice(0, max);
@@ -16,9 +16,8 @@ export default async function handler(req, res) {
         return res.status(405).json({ ok: false, error: 'Method not allowed' });
     }
 
-    const internalEmails = (process.env.INTERNAL_EMAILS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
     const fromEmail = process.env.FROM_EMAIL;
-    if (!fromEmail || internalEmails.length === 0) {
+    if (!fromEmail) {
         console.error('[lead/submit] missing env vars');
         return res.status(500).json({ ok: false, error: 'Server email not configured' });
     }
@@ -56,7 +55,7 @@ export default async function handler(req, res) {
 
     try {
         const { error } = await sendMail({
-            to: teamFor(email, internalEmails),
+            to: LEAD_ALERTS_TO,
             replyTo: email,
             subject: `[SVA] ${LABELS[source]}: ${name}${company ? ` (${company})` : ''}`,
             html: `<!DOCTYPE html>

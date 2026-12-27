@@ -22,9 +22,9 @@ npm run build    # production build
 
 The serverless function needs the following set in Vercel (Project → Settings → Environment Variables). See `.env.example`.
 
-- `INTERNAL_EMAILS` — comma-separated recipients for the internal lead alert.
+- Lead alerts go to `LEAD_ALERTS_TO` in `api/_lib/mail.js` (code, not a setting).
 - `FROM_EMAIL` — sender on a domain in our Google Workspace, e.g. `Stellar Voice Agents <hello@stellarvoiceagents.com>`.
-- `REPLY_TO_EMAIL` — optional; defaults to the first `INTERNAL_EMAILS` entry.
+- `REPLY_TO_EMAIL` — optional; defaults to `LEAD_ALERTS_TO`.
 - `ALLOWED_ORIGINS` — optional, comma-separated. Defaults to the production domains.
 
 ## Project layout

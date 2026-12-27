@@ -2,12 +2,11 @@
 // through Google's relay: one internal alert, one client confirmation.
 //
 // Required env vars (set in Vercel dashboard → Project → Settings → Env Vars):
-//   INTERNAL_EMAILS       — comma-separated, e.g. "gary@svca.com,david@mindsheep.com.au"
 //   FROM_EMAIL            — sender on our own domain, e.g. "Stellar Voice Agents <hello@stellarvoiceagents.com>"
 //   REPLY_TO_EMAIL        — optional, where client replies should land (default = first internal email)
 //   ALLOWED_ORIGINS       — optional, comma-separated. Defaults to the production domain.
 
-import { sendMail, teamFor } from '../_lib/mail.js';
+import { sendMail, LEAD_ALERTS_TO } from '../_lib/mail.js';
 import { QUESTIONS } from '../../src/calculator/questions.js';
 import { calculate } from '../../src/calculator/calc.js';
 import { leadSetCookies } from '../_lib/leadCookie.js';
@@ -217,15 +216,11 @@ export default async function handler(req, res) {
         return res.status(400).json({ ok: false, error: validationError });
     }
 
-    const internalEmails = (process.env.INTERNAL_EMAILS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
     const fromEmail = process.env.FROM_EMAIL;
-    const replyTo = process.env.REPLY_TO_EMAIL || internalEmails[0];
+    const replyTo = process.env.REPLY_TO_EMAIL || LEAD_ALERTS_TO[0];
 
-    if (!fromEmail || internalEmails.length === 0) {
-        console.error('[calculator/submit] missing env vars', {
-            hasFromEmail: !!fromEmail,
-            internalCount: internalEmails.length
-        });
+    if (!fromEmail) {
+        console.error('[calculator/submit] missing env vars');
         return res.status(500).json({ ok: false, error: 'Server email not configured' });
     }
 
@@ -235,7 +230,7 @@ export default async function handler(req, res) {
     const subject = `[SVA] New lead — ${fmt(result.monthlyRevenue)}/mo · ${answers.businessName}`;
 
     const internalSend = sendMail({
-        to: teamFor(answers.contact, internalEmails),
+        to: LEAD_ALERTS_TO,
         replyTo: contactKind === 'email' ? answers.contact : replyTo,
         subject,
         html: buildInternalHtml(answers, result, contactKind)

@@ -11,6 +11,9 @@ import nodemailer from 'nodemailer';
 // Exactly one plain address. Commas, brackets and quotes could otherwise add recipients.
 const ONE_ADDRESS = /^[^\s@,;:<>()[\]"\\]+@[^\s@,;:<>()[\]"\\]+\.[^\s@,;:<>()[\]"\\]+$/;
 
+// Who is told about a lead (David, 27 Dec 2026: only him). The only place this is set.
+export const LEAD_ALERTS_TO = ['david@mindsheep.com.au'];
+
 const domainOf = (from) => /@([a-z0-9.-]+)>?\s*$/i.exec(from ?? '')?.[1];
 // Mail servers quote addresses in their replies; keep people's names out of the log.
 const mask = (text) => String(text ?? '').replace(/[^\s<>@"']+@/g, '***@').slice(0, 300);
@@ -29,15 +32,6 @@ function getTransport(from) {
         socketTimeout: 20_000,
     });
     return transport;
-}
-
-/**
- * Who gets the alert for a form. When the person filling it in is on the team themselves it is
- * one of our own tests, so only they are told.
- */
-export function teamFor(visitor, team) {
-    const own = team.filter((a) => a.toLowerCase() === String(visitor ?? '').trim().toLowerCase());
-    return own.length ? own : team;
 }
 
 /**
