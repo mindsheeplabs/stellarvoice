@@ -217,7 +217,7 @@ export default async function handler(req, res) {
     }
 
     const fromEmail = process.env.FROM_EMAIL;
-    const replyTo = process.env.REPLY_TO_EMAIL || LEAD_ALERTS_TO[0];
+    const replyTo = LEAD_ALERTS_TO[0];
 
     if (!fromEmail) {
         console.error('[calculator/submit] missing env vars');

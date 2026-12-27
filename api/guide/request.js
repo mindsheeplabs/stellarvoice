@@ -151,7 +151,7 @@ export default async function handler(req, res) {
     if (!guide) return res.status(400).json({ ok: false, error: 'Unknown guide' });
 
     const fromEmail = process.env.FROM_EMAIL;
-    const replyTo = process.env.REPLY_TO_EMAIL || LEAD_ALERTS_TO[0];
+    const replyTo = LEAD_ALERTS_TO[0];
     if (!fromEmail) {
         console.error('[guide/request] missing env vars');
         return res.status(500).json({ ok: false, error: 'Server email not configured' });

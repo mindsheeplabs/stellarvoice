@@ -45,7 +45,7 @@ Founders: **Gary Sarco** (CEO — `gary@stellarvoiceagents.com`) + **David Taylo
 ## Env vars (Vercel Production + Preview)
 - Lead alerts: `LEAD_ALERTS_TO` in `api/_lib/mail.js` (code, not a setting; David only since 27 Dec 2026)
 - `FROM_EMAIL` — `Stellar Voice Agents <hello@stellarvoiceagents.com>`
-- `REPLY_TO_EMAIL` — `gary@stellarvoiceagents.com`
+- Replies from visitors go to `LEAD_ALERTS_TO` as well.
 
 ## Pending (non-blocking)
 1. Revoke the old Resend API key (no longer used by this code)
