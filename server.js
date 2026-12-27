@@ -3,11 +3,11 @@
 // Vercel handlers (`export default (req,res)=>...` using res.status().json()) run unchanged on Express.
 import express from 'express'
 import compression from 'compression'
-import { Resend } from 'resend'
 import { readdirSync, statSync, existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, relative, sep } from 'node:path'
 import { verifyLead, parseCookies, returnSetCookies, LEAD_COOKIE, SEEN_COOKIE } from './api/_lib/leadCookie.js'
+import { sendMail } from './api/_lib/mail.js'
 import { recordVisit } from './api/_lib/visitTrail.js'
 import { sendPage } from './api/_lib/markdown.js'
 
@@ -52,14 +52,11 @@ for (const { route, file } of findHandlers(join(__dirname, 'api'))) {
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 
 async function sendReturnAlert(lead, req) {
-  const apiKey = process.env.RESEND_API_KEY
   const to = (process.env.INTERNAL_EMAILS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
-  const from = process.env.FROM_EMAIL
-  if (!apiKey || !from || to.length === 0) return
+  if (to.length === 0) return
   const who = lead.n ? `${lead.n}` : lead.e
   const source = lead.s === 'quiz' ? 'Revenue quiz' : String(lead.s ?? '').replace(/^guide:/, 'Guide: ')
-  const { error } = await new Resend(apiKey).emails.send({
-    from,
+  const { error } = await sendMail({
     to,
     subject: `[SVA] Returning lead — ${who} is back on the site`,
     html: `
@@ -82,7 +79,7 @@ async function sendReturnAlert(lead, req) {
   <p style="text-align:center;margin:16px 0 0;font-size:11px;color:#888">${new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })} PT</p>
 </body></html>`
   })
-  if (error) console.error('[return-alert] Resend error:', JSON.stringify(error))
+  if (error) console.error('[return-alert] not sent:', JSON.stringify(error))
 }
 
 app.use((req, res, next) => {

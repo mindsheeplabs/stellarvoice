@@ -1,5 +1,5 @@
 # Vite SPA + Vercel-style api/ functions, served by a small Express server on :3000.
-# API secrets (RESEND_API_KEY, etc.) are RUNTIME env on Dokploy, NOT build args.
+# Email settings (FROM_EMAIL, etc.) are RUNTIME env on Dokploy, NOT build args.
 # Does not affect Vercel.
 
 FROM node:22-alpine AS build

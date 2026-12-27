@@ -1,7 +1,7 @@
 // Lead capture for the trades pages: "Get your own receptionist to try" and
 // "Tell us what you want automated". Emails the team; reply goes to the lead.
 
-import { Resend } from 'resend';
+import { sendMail } from '../_lib/mail.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clean = (v, max) => String(v ?? '').trim().slice(0, max);
@@ -16,10 +16,9 @@ export default async function handler(req, res) {
         return res.status(405).json({ ok: false, error: 'Method not allowed' });
     }
 
-    const apiKey = process.env.RESEND_API_KEY;
     const internalEmails = (process.env.INTERNAL_EMAILS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
     const fromEmail = process.env.FROM_EMAIL;
-    if (!apiKey || !fromEmail || internalEmails.length === 0) {
+    if (!fromEmail || internalEmails.length === 0) {
         console.error('[lead/submit] missing env vars');
         return res.status(500).json({ ok: false, error: 'Server email not configured' });
     }
@@ -56,8 +55,7 @@ export default async function handler(req, res) {
     ];
 
     try {
-        const { error } = await new Resend(apiKey).emails.send({
-            from: fromEmail,
+        const { error } = await sendMail({
             to: internalEmails,
             replyTo: email,
             subject: `[SVA] ${LABELS[source]}: ${name}${company ? ` (${company})` : ''}`,
@@ -78,7 +76,7 @@ export default async function handler(req, res) {
 </body></html>`,
         });
         if (error) {
-            console.error('[lead/submit] Resend error:', JSON.stringify(error));
+            console.error('[lead/submit] not sent:', JSON.stringify(error));
             return res.status(500).json({ ok: false });
         }
         return res.status(200).json({ ok: true });

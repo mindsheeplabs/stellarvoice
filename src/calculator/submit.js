@@ -1,5 +1,5 @@
 // POSTs the completed quiz to the Vercel Serverless Function which
-// fans out two emails via Resend (internal alert + client confirmation).
+// fans out two emails (internal alert + client confirmation).
 
 export async function submitLead(answers) {
     const payload = {

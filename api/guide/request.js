@@ -1,14 +1,13 @@
 // Vercel Serverless Function — emails a requested industry guide (lead magnet).
 // Sends the requester a link to the guide PDF plus a Calendly CTA, and drops an
-// internal lead alert. Uses Resend (same env + verified domain as the
-// calculator function).
+// internal lead alert. Sent through Google's relay (api/_lib/mail.js).
 //
-// Required env: RESEND_API_KEY, INTERNAL_EMAILS, FROM_EMAIL
+// Required env: INTERNAL_EMAILS, FROM_EMAIL
 // Optional env: REPLY_TO_EMAIL, ALLOWED_ORIGINS, SITE_URL
 //
 // NOTE: relative imports MUST carry the .js extension — Vercel runs this as
 // native Node ESM (Vite-style extensionless imports throw ERR_MODULE_NOT_FOUND).
-import { Resend } from 'resend';
+import { sendMail } from '../_lib/mail.js';
 import { GUIDES } from '../../src/data/guides.js';
 import { leadSetCookies } from '../_lib/leadCookie.js';
 
@@ -151,26 +150,21 @@ export default async function handler(req, res) {
     const guide = GUIDES[guideSlug];
     if (!guide) return res.status(400).json({ ok: false, error: 'Unknown guide' });
 
-    const apiKey = process.env.RESEND_API_KEY;
     const internalEmails = (process.env.INTERNAL_EMAILS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
     const fromEmail = process.env.FROM_EMAIL;
     const replyTo = process.env.REPLY_TO_EMAIL || internalEmails[0];
-    if (!apiKey || !fromEmail || internalEmails.length === 0) {
-        console.error('[guide/request] missing env vars', { hasApiKey: !!apiKey, hasFromEmail: !!fromEmail, internalCount: internalEmails.length });
+    if (!fromEmail || internalEmails.length === 0) {
+        console.error('[guide/request] missing env vars', { hasFromEmail: !!fromEmail, internalCount: internalEmails.length });
         return res.status(500).json({ ok: false, error: 'Server email not configured' });
     }
 
-    const resend = new Resend(apiKey);
-
-    const guideSend = resend.emails.send({
-        from: fromEmail,
+    const guideSend = sendMail({
         to: [email],
         replyTo,
         subject: `Your guide: ${guide.title}`,
         html: guideEmailHtml(guide, name)
     });
-    const internalSend = resend.emails.send({
-        from: fromEmail,
+    const internalSend = sendMail({
         to: internalEmails,
         replyTo: email,
         subject: `[SVA] Guide download — ${guide.industry} · ${name || email}`,
@@ -179,7 +173,7 @@ export default async function handler(req, res) {
 
     const [guideRes, internalRes] = await Promise.allSettled([guideSend, internalSend]);
 
-    // Resend resolves with { data, error } instead of throwing — inspect both.
+    // sendMail resolves with { data, error } instead of throwing — inspect both.
     const outcome = (settled, label) => {
         if (settled.status === 'rejected') {
             console.error(`[guide/request] ${label} threw:`, String(settled.reason));
@@ -187,16 +181,17 @@ export default async function handler(req, res) {
         }
         const error = settled.value?.error;
         if (error) {
-            console.error(`[guide/request] ${label} Resend error:`, JSON.stringify(error));
+            console.error(`[guide/request] ${label} not sent:`, JSON.stringify(error));
             return false;
         }
         return true;
     };
 
     const guideEmailSent = outcome(guideRes, 'guide');
-    outcome(internalRes, 'internal');
+    const teamEmailSent = outcome(internalRes, 'internal');
 
-    if (!guideEmailSent) {
+    // The team email is the only record of the lead, so both must be accepted.
+    if (!guideEmailSent || !teamEmailSent) {
         return res.status(502).json({ ok: false, error: 'We could not send the email. Please try again.' });
     }
 

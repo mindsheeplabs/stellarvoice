@@ -5,7 +5,7 @@
 // Deliberately in-memory: the site runs as one long-lived Express container on
 // Dokploy, and losing a trail on redeploy is acceptable. (On Vercel serverless
 // this would no-op harmlessly: functions die before the timer fires.)
-import { Resend } from 'resend';
+import { sendMail } from './mail.js';
 
 const IDLE_MS = 10 * 60 * 1000;  // digest sends 10 min after the last pageview
 const MAX_PAGES = 25;
@@ -16,18 +16,15 @@ const sessions = new Map();      // email -> { lead, pages: [{p, at}], timer }
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 async function sendDigest(entry) {
-    const apiKey = process.env.RESEND_API_KEY;
     const to = (process.env.INTERNAL_EMAILS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-    const from = process.env.FROM_EMAIL;
-    if (!apiKey || !from || to.length === 0) return;
+    if (to.length === 0) return;
     const { lead, pages } = entry;
     if (!pages.length) return;
     const who = lead.n || lead.e;
     const rows = pages.map(({ p, at }) =>
         `<tr><td style="padding:4px 12px 4px 0;color:#555;font-size:13px;white-space:nowrap">${esc(at)}</td><td style="padding:4px 0;font-size:13px"><strong>${esc(p)}</strong></td></tr>`
     ).join('');
-    const { error } = await new Resend(apiKey).emails.send({
-        from,
+    const { error } = await sendMail({
         to,
         subject: `[SVA] Visit trail — ${who} browsed ${pages.length} page${pages.length === 1 ? '' : 's'}`,
         html: `
@@ -46,7 +43,7 @@ async function sendDigest(entry) {
   </div>
 </body></html>`
     });
-    if (error) console.error('[visit-trail] Resend error:', JSON.stringify(error));
+    if (error) console.error('[visit-trail] not sent:', JSON.stringify(error));
 }
 
 export function recordVisit(lead, path) {

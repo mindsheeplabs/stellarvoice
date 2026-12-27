@@ -7,7 +7,7 @@ Founders: **Gary Sarco** (CEO — `gary@stellarvoiceagents.com`) + **David Taylo
 ## Stack
 - Vite + React 19, plain CSS (no Tailwind/shadcn), lucide-react icons, Poppins font
 - react-router-dom v7
-- One Vercel Serverless Function: `api/calculator/submit.js` (Node ESM, Resend SDK)
+- One Vercel Serverless Function: `api/calculator/submit.js` (Node ESM; mail through `api/_lib/mail.js`)
 - Domain: `stellarvoiceagents.com` → 307 → `www.stellarvoiceagents.com`
 - Repo: https://github.com/davidmindsheep/stellarvoice (push to main → auto-deploy ~60s)
 
@@ -16,7 +16,7 @@ Founders: **Gary Sarco** (CEO — `gary@stellarvoiceagents.com`) + **David Taylo
 - **Products**: AI Receptionist ($597/mo), ClosedLoop ($10/lead), Dead Lead Revival ($10/lead)
 - **Calculator quiz**: 30-sec popup, 6-7 questions, branching by pain → result with $/mo revenue leak + Calendly CTA. Math in `src/calculator/calc.js` (inlined in api function too).
 - **Calendly popup**: All booking CTAs use `src/lib/calendly.js` to open Gary's Calendly inline. URL: `https://calendly.com/garysarco1/30min`
-- **Email pipeline**: POST to `/api/calculator/submit` → Resend sends internal alert (david+gary) + client confirmation. Domain verified.
+- **Email pipeline**: POST to `/api/calculator/submit` → Google's relay sends internal alert (david+gary) + client confirmation. Domain verified.
 - **Case study**: `/case-studies/easystart-homes` (Denes/EasyStart Homes, 13 sections)
 - **Analytics**: GTM `GTM-KVGBGVZQ`, GA4 `G-4F7XRGN84B`. DataLayer events in `src/lib/analytics.js`
 - **SEO**: sitemap.xml, robots.txt, llms.txt, JSON-LD, canonical, Search Console verified
@@ -43,13 +43,12 @@ Founders: **Gary Sarco** (CEO — `gary@stellarvoiceagents.com`) + **David Taylo
 - Verb-first CTAs: "Book a Demo", "Take the Test" (never "Learn More" / "Get Started")
 
 ## Env vars (Vercel Production + Preview)
-- `RESEND_API_KEY` — ⚠️ needs rotation (was in plaintext chat)
 - `INTERNAL_EMAILS` — `david@mindsheep.com.au,gary@stellarvoiceagents.com`
 - `FROM_EMAIL` — `Stellar Voice Agents <hello@stellarvoiceagents.com>`
 - `REPLY_TO_EMAIL` — `gary@stellarvoiceagents.com`
 
 ## Pending (non-blocking)
-1. Rotate Resend API key
+1. Revoke the old Resend API key (no longer used by this code)
 2. Real EasyStart logo → `public/easystart-logo.png`
 3. Dashboard screenshot → `public/easystart-dashboard.png`
 4. Audio transcript for case study
@@ -61,7 +60,7 @@ Founders: **Gary Sarco** (CEO — `gary@stellarvoiceagents.com`) + **David Taylo
 
 ## File map
 ```
-api/calculator/submit.js             Vercel function (Resend email send)
+api/calculator/submit.js             Vercel function (quiz emails)
 src/App.jsx                          Router (BrowserRouter, ScrollToTop)
 src/pages/HomePage.jsx               Homepage
 src/pages/CaseStudyEasyStart.jsx     Case study page
@@ -72,7 +71,7 @@ src/lib/calendly.js                  Lazy Calendly popup
 src/lib/analytics.js                 dataLayer wrapper
 public/audio/                        6 demo MP3s
 vercel.json                          SPA fallback (excludes /api/)
-.env.example                         Resend env vars list
+.env.example                         Email env vars list
 ```
 
 ## End-to-end test (curl)
@@ -87,5 +86,5 @@ Expected: `{"ok":true,...,"contactKind":"email"}` and $9,353/mo.
 - Dev: `npm run dev` from repo root
 - Or `mcp__Claude_Preview__preview_start` with name `stellarvoice-dev`
 - Push to `main` → Vercel auto-deploys
-- Resend logs: `curl -H "Authorization: Bearer $RESEND_API_KEY" https://api.resend.com/emails?limit=10`
+- Email: failed sends are in the app's runtime log in Dokploy; delivery is in the Google Admin email log
 - Vercel logs via MCP: project `prj_sSATdwwd5LXXy4Lg7Yb0bgQS8Xkz`, team `team_Ke8Qp1JVic9duCPKtjpy4LmL`

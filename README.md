@@ -6,7 +6,7 @@ Deployed on Vercel.
 ## Stack
 
 - **Vite + React 19** — single-page site with `react-router-dom` for the home page and case studies.
-- **Vercel Serverless Function** at `api/calculator/submit.js` — receives ROI-quiz submissions and fans out two emails via Resend (internal alert + client confirmation).
+- **Vercel Serverless Function** at `api/calculator/submit.js` — receives ROI-quiz submissions and fans out two emails through Google's relay (internal alert + client confirmation).
 - **GTM** for analytics; **Calendly** for demo bookings (lazy-loaded).
 
 ## Local development
@@ -22,16 +22,15 @@ npm run build    # production build
 
 The serverless function needs the following set in Vercel (Project → Settings → Environment Variables). See `.env.example`.
 
-- `RESEND_API_KEY` — server-only, do NOT prefix with `VITE_`.
 - `INTERNAL_EMAILS` — comma-separated recipients for the internal lead alert.
-- `FROM_EMAIL` — verified Resend sender, e.g. `Stellar Voice Agents <hello@stellarvoiceagents.com>`.
+- `FROM_EMAIL` — sender on a domain in our Google Workspace, e.g. `Stellar Voice Agents <hello@stellarvoiceagents.com>`.
 - `REPLY_TO_EMAIL` — optional; defaults to the first `INTERNAL_EMAILS` entry.
 - `ALLOWED_ORIGINS` — optional, comma-separated. Defaults to the production domains.
 
 ## Project layout
 
 ```
-api/calculator/submit.js    Resend fan-out for quiz submissions
+api/calculator/submit.js    Email fan-out for quiz submissions
 src/
   pages/                    Top-level routed pages
   components/               Section components used on the home page

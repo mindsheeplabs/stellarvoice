@@ -1,14 +1,13 @@
 // Vercel Serverless Function — receives quiz submissions and sends two emails
-// via Resend: one internal alert, one client confirmation.
+// through Google's relay: one internal alert, one client confirmation.
 //
 // Required env vars (set in Vercel dashboard → Project → Settings → Env Vars):
-//   RESEND_API_KEY        — your Resend API key (server-only)
 //   INTERNAL_EMAILS       — comma-separated, e.g. "gary@svca.com,david@mindsheep.com.au"
-//   FROM_EMAIL            — verified Resend sender, e.g. "Stellar Voice Agents <hello@stellarvoiceagents.com>"
+//   FROM_EMAIL            — sender on our own domain, e.g. "Stellar Voice Agents <hello@stellarvoiceagents.com>"
 //   REPLY_TO_EMAIL        — optional, where client replies should land (default = first internal email)
 //   ALLOWED_ORIGINS       — optional, comma-separated. Defaults to the production domain.
 
-import { Resend } from 'resend';
+import { sendMail } from '../_lib/mail.js';
 import { QUESTIONS } from '../../src/calculator/questions.js';
 import { calculate } from '../../src/calculator/calc.js';
 import { leadSetCookies } from '../_lib/leadCookie.js';
@@ -218,14 +217,12 @@ export default async function handler(req, res) {
         return res.status(400).json({ ok: false, error: validationError });
     }
 
-    const apiKey = process.env.RESEND_API_KEY;
     const internalEmails = (process.env.INTERNAL_EMAILS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
     const fromEmail = process.env.FROM_EMAIL;
     const replyTo = process.env.REPLY_TO_EMAIL || internalEmails[0];
 
-    if (!apiKey || !fromEmail || internalEmails.length === 0) {
+    if (!fromEmail || internalEmails.length === 0) {
         console.error('[calculator/submit] missing env vars', {
-            hasApiKey: !!apiKey,
             hasFromEmail: !!fromEmail,
             internalCount: internalEmails.length
         });
@@ -235,11 +232,9 @@ export default async function handler(req, res) {
     const result = calculate(answers);
     const contactKind = isProbablyEmail(answers.contact) ? 'email' : 'phone';
 
-    const resend = new Resend(apiKey);
     const subject = `[SVA] New lead — ${fmt(result.monthlyRevenue)}/mo · ${answers.businessName}`;
 
-    const internalSend = resend.emails.send({
-        from: fromEmail,
+    const internalSend = sendMail({
         to: internalEmails,
         replyTo: contactKind === 'email' ? answers.contact : replyTo,
         subject,
@@ -247,8 +242,7 @@ export default async function handler(req, res) {
     });
 
     const clientSend = contactKind === 'email'
-        ? resend.emails.send({
-            from: fromEmail,
+        ? sendMail({
             to: [answers.contact],
             replyTo,
             subject: `Your hidden revenue: ${fmt(result.monthlyRevenue)}/mo`,
@@ -258,10 +252,8 @@ export default async function handler(req, res) {
 
     const [internalRes, clientRes] = await Promise.allSettled([internalSend, clientSend]);
 
-    // The Resend SDK RESOLVES with { data, error } rather than throwing on API
-    // errors (invalid key, unverified domain/sender, etc.), so a fulfilled
-    // promise can still be a FAILED send. Inspect both the rejection and the
-    // resolved error, and surface the real reason in the logs.
+    // sendMail resolves with { data, error }, so a fulfilled promise can still
+    // be a FAILED send. Inspect both and put the real reason in the logs.
     const outcome = (settled, label) => {
         if (settled.status === 'rejected') {
             console.error(`[calculator/submit] ${label} threw:`, String(settled.reason));
@@ -269,7 +261,7 @@ export default async function handler(req, res) {
         }
         const error = settled.value?.error;
         if (error) {
-            console.error(`[calculator/submit] ${label} Resend error:`, JSON.stringify(error));
+            console.error(`[calculator/submit] ${label} not sent:`, JSON.stringify(error));
             return false;
         }
         console.log(`[calculator/submit] ${label} sent id=${settled.value?.data?.id ?? 'n/a'}`);
@@ -278,6 +270,11 @@ export default async function handler(req, res) {
 
     const internalEmailSent = outcome(internalRes, 'internal');
     const clientEmailSent = contactKind === 'email' ? outcome(clientRes, 'client') : false;
+
+    // The team email is the only record of the lead, so "ok" means that one was accepted.
+    if (!internalEmailSent) {
+        return res.status(502).json({ ok: false, clientEmailSent, error: 'We could not send your details. Please try again.' });
+    }
 
     // Identify this browser as a known lead (server-set = survives Safari ITP).
     // server.js watches for the cookie and alerts us when they come back.

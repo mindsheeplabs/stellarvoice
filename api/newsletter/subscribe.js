@@ -2,18 +2,17 @@
 // Sends an internal alert to INTERNAL_EMAILS so we know a subscriber landed.
 // No CRM yet — when one's wired, swap the body of this function.
 
-import { Resend } from 'resend';
+import { sendMail } from '../_lib/mail.js';
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') {
         return res.status(405).json({ ok: false, error: 'Method not allowed' });
     }
 
-    const apiKey = process.env.RESEND_API_KEY;
     const internalEmails = (process.env.INTERNAL_EMAILS ?? '').split(',').map(s => s.trim()).filter(Boolean);
     const fromEmail = process.env.FROM_EMAIL;
 
-    if (!apiKey || !fromEmail || internalEmails.length === 0) {
+    if (!fromEmail || internalEmails.length === 0) {
         console.error('[newsletter/subscribe] missing env vars');
         return res.status(500).json({ ok: false, error: 'Server email not configured' });
     }
@@ -33,10 +32,8 @@ export default async function handler(req, res) {
         return res.status(400).json({ ok: false, error: 'Invalid email' });
     }
 
-    const resend = new Resend(apiKey);
     try {
-        await resend.emails.send({
-            from: fromEmail,
+        const { error } = await sendMail({
             to: internalEmails,
             replyTo: email,
             subject: `[SVA] Newsletter signup — ${email}`,
@@ -54,6 +51,10 @@ export default async function handler(req, res) {
   </div>
 </body></html>`,
         });
+        if (error) {
+            console.error('[newsletter/subscribe] not sent:', JSON.stringify(error));
+            return res.status(500).json({ ok: false });
+        }
         return res.status(200).json({ ok: true });
     } catch (err) {
         console.error('[newsletter/subscribe] send failed', err);
